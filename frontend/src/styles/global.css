@@ -1,9 +1,139 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Outfit";
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("/fonts/outfit-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/atkinson-hyperlegible-next-latin.woff2") format("woff2");
+}
+
 @theme {
-  --color-tear-teal: #397367;
-  --color-tear-white: #FFFFFF;
-  --color-tear-blue: #1098F7;
-  --color-tear-black: #000500;
-  --color-tear-orange: #F18F01;
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font-titulo: "Outfit", system-ui, sans-serif;
+
+  /* Cores tiradas da logo */
+  --color-tear-marinho: #151a33;
+  --color-tear-petroleo: #005972;
+  --color-tear-turquesa: #54a9a9;
+  --color-tear-turquesa-claro: #85baba;
+  --color-tear-nevoa: #e9f4f4;
+  --color-tear-white: #ffffff;
+  --color-tear-orange: #f18f01;
+  --color-tear-orange-claro: #ffa72b;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6.75rem;
+  }
+
+  @media (min-width: 48rem) {
+    html { scroll-padding-top: 4rem; }
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-titulo);
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    word-spacing: 0.06em;
+    text-wrap: balance;
+  }
+
+  p { text-wrap: pretty; }
+
+  ::selection {
+    background: var(--color-tear-orange);
+    color: var(--color-tear-marinho);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-tear-petroleo);
+    outline-offset: 3px;
+  }
+
+}
+
+@layer components {
+  .faixa {
+    width: 100%;
+    max-width: 78rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 3rem);
+  }
+
+  .secao { padding-block: clamp(2.25rem, 3.6vw, 3.25rem); }
+
+  .titulo { font-size: clamp(1.7rem, 2.8vw, 2.3rem); line-height: 1.08; }
+
+  .botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 2px;
+    font-weight: 700;
+    line-height: 1.2;
+    background: var(--color-tear-orange);
+    color: var(--color-tear-marinho);
+    transition: background-color 150ms ease-out;
+  }
+
+  .botao:hover { background: var(--color-tear-orange-claro); }
+
+  /* Segunda ação do contato: o WhatsApp continua sendo a principal */
+  .botao-claro { background: transparent; color: inherit; border: 2px solid currentColor; }
+  .botao-claro:hover { background: var(--color-tear-white); color: var(--color-tear-marinho); }
+
+  .botao-menor { min-height: 2.75rem; padding: 0.5rem 1rem; }
+
+  .ligacao {
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+
+  .ligacao:hover { text-decoration-thickness: 3px; }
+
+  .campo {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid rgb(21 26 51 / 0.6);
+    border-radius: 2px;
+    background: var(--color-tear-white);
+    color: var(--color-tear-marinho);
+    caret-color: var(--color-tear-petroleo);
+  }
+
+  .campo option { color: var(--color-tear-marinho); }
+
+  .campo::placeholder { color: #545b70; }
+
+  /* Sobre o marinho, o foco precisa de uma cor clara */
+  .escuro :focus-visible { outline-color: var(--color-tear-turquesa-claro); }
+
+  .tecido { animation: tecer 1.6s cubic-bezier(0.16, 1, 0.3, 1); }
+}
+
+@keyframes tecer {
+  from { clip-path: polygon(0 0, 110% 0, 0 110%, 0 110%); }
+  to { clip-path: polygon(0 0, 210% 0, 0 210%, 0 210%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  /* Sobre o marinho, o foco precisa de uma cor clara */
+  .escuro :focus-visible { outline-color: var(--color-tear-turquesa-claro); }
+
+  .tecido { animation: none; }
 }

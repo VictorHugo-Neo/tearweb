@@ -1,0 +1,136 @@
+---
+const projetos = [
+  {
+    id: 'samavi', nome: 'Samavi Comercial', resumo: 'Site e painel de loja', img: 'samavi', altura: 1000,
+    alt: 'Página inicial da Samavi, loja de móveis e decoração',
+    texto: 'Site de uma loja de móveis e decoração. Produtos e lives cadastrados no painel aparecem direto no site, e o cliente chama pelo WhatsApp.',
+  },
+  {
+    id: 'evam', nome: 'EVAM', resumo: 'Plataforma para oficinas', img: 'evam-mapa', altura: 878,
+    alt: 'Mapa do EVAM com oficinas próximas e botão de solicitar orçamento',
+    texto: 'Liga motoristas e oficinas: a oficina monta o orçamento, o motorista aprova pelo sistema e os dois conversam por chat. Tela com dados de demonstração.',
+  },
+  {
+    id: 'pratiq', nome: 'Pratiq', resumo: 'Organizador de tarefas', img: 'pratiq', altura: 1000,
+    alt: 'Pratiq com tarefas separadas por urgência e importância',
+    texto: 'Separa o que é urgente do que é importante e acompanha a execução em um quadro. Projeto próprio.',
+  },
+  {
+    id: 'numlab', nome: 'Numlab', resumo: 'Prática de matemática', img: 'numlab', altura: 1000,
+    alt: 'Numlab com questão de matemática e editor de código',
+    texto: 'Matemática com Python rodando no navegador, sem instalar nada. Projeto próprio.',
+  },
+];
+---
+
+<div id="projetos" class="vitrine">
+  <h2 class="sr-only">Projetos que já saíram do tear</h2>
+
+  <div class="seletor" role="group" aria-label="Escolher projeto">
+    {projetos.map((p, i) => (
+      <button type="button" data-projeto={p.id} aria-pressed={i === 0 ? 'true' : 'false'}>{p.nome}</button>
+    ))}
+  </div>
+
+  <div class="galeria" id="galeria" tabindex="0" role="region" aria-label="Telas dos projetos">
+    {projetos.map((p, i) => (
+      <article id={`projeto-${p.id}`}>
+        <div class="moldura">
+          <img
+            src={`/projetos/${p.img}-1600.webp`}
+            srcset={`/projetos/${p.img}-800.webp 800w, /projetos/${p.img}-1600.webp 1600w`}
+            sizes="(min-width: 64rem) 660px, 92vw"
+            width="1600" height={p.altura} alt={p.alt}
+            loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'}
+          />
+        </div>
+        <h3 class="sr-only">{p.nome}</h3>
+        <p class="mt-3 max-w-[68ch] leading-snug"><strong>{p.resumo}.</strong> {p.texto}</p>
+      </article>
+    ))}
+  </div>
+</div>
+
+<style>
+  .vitrine { min-width: 0; }
+
+  .seletor {
+    position: relative;
+    display: flex;
+    gap: clamp(0.9rem, 3vw, 1.5rem);
+    font-size: clamp(0.94rem, 0.6rem + 1.4vw, 1rem);
+    overflow-x: auto;
+    margin-bottom: 0.75rem;
+    scrollbar-width: none;
+  }
+
+  .galeria {
+    position: relative;
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .galeria::-webkit-scrollbar,
+  .seletor::-webkit-scrollbar { display: none; }
+
+  article { flex: 0 0 100%; scroll-snap-align: start; }
+
+  .moldura {
+    aspect-ratio: 16 / 10;
+    max-height: 52svh;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid rgb(21 26 51 / 0.2);
+    border-radius: 2px;
+  }
+
+  .moldura img { width: 100%; height: 100%; object-fit: cover; object-position: left top; }
+
+  button {
+    flex: none;
+    min-height: 2.75rem;
+    border-bottom: 3px solid transparent;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 150ms ease-out;
+  }
+
+  button:focus-visible { outline-offset: -3px; }
+  button:hover { border-color: var(--color-tear-turquesa-claro); }
+  button[aria-pressed='true'] { border-color: var(--color-tear-orange); }
+</style>
+
+<script>
+  const galeria = document.getElementById('galeria')!;
+  const botoes = [...document.querySelectorAll<HTMLButtonElement>('[data-projeto]')];
+  const telas = botoes.map((b) => document.getElementById(`projeto-${b.dataset.projeto}`)!);
+
+  function marcar(indice: number) {
+    botoes.forEach((b, i) => b.setAttribute('aria-pressed', String(i === indice)));
+    const lista = botoes[indice].parentElement!;
+    lista.scrollTo({ left: botoes[indice].offsetLeft - lista.offsetLeft, behavior: 'smooth' });
+  }
+
+  function posicao(tela: HTMLElement) {
+    return tela.offsetLeft - telas[0].offsetLeft;
+  }
+
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)');
+  botoes.forEach((b, i) =>
+    b.addEventListener('click', () => {
+      galeria.scrollTo({ left: posicao(telas[i]), behavior: calmo.matches ? 'auto' : 'smooth' });
+    }),
+  );
+
+  let atual = 0;
+  galeria.addEventListener('scroll', () => {
+    const noFim = galeria.scrollLeft + galeria.clientWidth >= galeria.scrollWidth - 2;
+    const distancias = telas.map((t) => Math.abs(posicao(t) - galeria.scrollLeft));
+    const indice = noFim ? telas.length - 1 : distancias.indexOf(Math.min(...distancias));
+    if (indice !== atual) marcar((atual = indice));
+  }, { passive: true });
+</script>

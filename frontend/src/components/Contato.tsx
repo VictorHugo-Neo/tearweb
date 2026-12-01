@@ -1,168 +1,134 @@
-import React, { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import { linkWhatsapp, TELEFONE } from '../lib/contato';
+import { SERVICOS } from '../lib/servicos';
+
+type Estado = 'parado' | 'enviando' | 'enviado';
+
+const TIPOS = [...SERVICOS.map((s) => s.nome), 'Ainda não sei'];
 
 export default function Contato() {
-  const [formData, setFormData] = useState({
-    nome: '',
-    email: '',
-    projeto: '',
-  });
-  const [carregando, setCarregando] = useState(false);
-  const [enviado, setEnviado] = useState(false);
-  const [erroMsg, setErroMsg] = useState('');
+  const [estado, setEstado] = useState<Estado>('parado');
+  const [erro, setErro] = useState('');
+  const [aberto, setAberto] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setErroMsg('');
-    setEnviado(false);
-
-    if (!formData.nome || !formData.email || !formData.projeto) {
-      setErroMsg('Por favor, preencha todos os campos.');
-      return;
-    }
-
-    setCarregando(true);
+    const form = e.currentTarget;
+    setErro('');
+    setEstado('enviando');
 
     try {
       const apiUrl = import.meta.env.PUBLIC_API_URL || '';
-      const response = await fetch(`${apiUrl}/api/contato`, {
+      const resposta = await fetch(`${apiUrl}/api/contato`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
       });
+      const dados = await resposta.json().catch(() => ({}));
 
-      const result = await response.json();
-
-      if (response.ok && result.success) {
-        setEnviado(true);
-        setFormData({ nome: '', email: '', projeto: '' });
-      } else {
-        setErroMsg(result.error || 'Ocorreu um erro ao enviar o formulário.');
+      if (!resposta.ok || !dados.success) {
+        setErro(dados.error || 'Não foi possível enviar agora. Tente de novo ou chame no WhatsApp.');
+        setEstado('parado');
+        return;
       }
-    } catch (error) {
-      console.error('Erro na requisição:', error);
-      setErroMsg('Não foi possível conectar ao servidor. Tente novamente mais tarde.');
-    } finally {
-      setCarregando(false);
+
+      setEstado('enviado');
+    } catch {
+      setErro('Sem conexão com o servidor. Tente de novo ou chame no WhatsApp.');
+      setEstado('parado');
     }
-  };
+  }
 
   return (
-    <section id="orcamento" className="bg-tear-white text-tear-black py-8 px-4 md:py-20 md:px-16 lg:px-24 border-t border-tear-black/10">
-      <div className="max-w-5xl mx-auto">
-        <div className="mb-6 md:mb-12">
-          <h2 className="text-xl sm:text-2xl md:text-4xl font-bold text-tear-black mb-2 md:mb-3">
-            Contato
-          </h2>
-          <p className="text-xs sm:text-base md:text-lg text-tear-black/70 max-w-xl leading-relaxed">
-            Envie as informações do seu projeto pelo formulário abaixo ou inicie um atendimento via WhatsApp.
+    <section id="contato" className="secao escuro bg-tear-marinho text-tear-white">
+      <div className="faixa grid gap-8 lg:grid-cols-[1fr_1.3fr] lg:gap-20">
+        <div>
+          <h2 className="titulo">Conte o que você precisa</h2>
+          <p className="mt-4 max-w-[40ch] text-lg leading-normal">
+            A avaliação é gratuita e sem compromisso. Se preferir resolver na conversa, chame no WhatsApp.
           </p>
+          <a href={linkWhatsapp()} target="_blank" rel="noopener" className="botao mt-5">
+            Chamar no WhatsApp
+          </a>
+          <p className="mt-3">{TELEFONE}</p>
+          {!aberto && estado !== 'enviado' && (
+            <button
+              type="button"
+              aria-expanded={false}
+              aria-controls="formulario"
+              className="ligacao mt-2 block cursor-pointer py-2 sm:hidden"
+              onClick={() => setAberto(true)}
+            >
+              Prefiro enviar por formulário
+            </button>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 md:gap-8 lg:gap-10 items-stretch">
-          <form onSubmit={handleSubmit} className="md:col-span-3 bg-tear-white border border-tear-black/15 rounded-xl md:rounded-2xl p-4 sm:p-6 md:p-8 shadow-sm space-y-3.5 md:space-y-5">
-            {enviado && (
-              <div className="bg-tear-teal/15 border border-tear-teal text-tear-teal px-3 py-2 md:px-4 md:py-3 rounded-lg md:rounded-xl text-xs md:text-sm font-medium">
-                Mensagem enviada com sucesso! Entraremos em contato em breve.
-              </div>
-            )}
-
-            {erroMsg && (
-              <div className="bg-red-50 border border-red-400 text-red-700 px-3 py-2 md:px-4 md:py-3 rounded-lg md:rounded-xl text-xs md:text-sm font-medium">
-                {erroMsg}
-              </div>
-            )}
-
+        {estado === 'enviado' ? (
+          <div role="status" className="self-start">
+            <h3 className="text-3xl">Pedido enviado.</h3>
+            <p className="mt-3 text-lg">A resposta vai para o e-mail que você informou.</p>
+            <button type="button" className="ligacao mt-6 cursor-pointer py-2" onClick={() => setEstado('parado')}>
+              Enviar outro pedido
+            </button>
+          </div>
+        ) : (
+          <form id="formulario" onSubmit={enviar} className={`relative gap-x-4 gap-y-3 sm:grid sm:grid-cols-2 ${aberto ? 'grid' : 'hidden'}`}>
             <div>
-              <label htmlFor="nome" className="block text-xs md:text-sm font-semibold text-tear-black mb-1 md:mb-2">
-                Nome
-              </label>
-              <input
-                type="text"
-                id="nome"
-                name="nome"
-                required
-                value={formData.nome}
-                onChange={handleChange}
-                placeholder="Seu nome ou da sua empresa"
-                className="w-full px-3 py-2 md:px-4 md:py-3 rounded-lg md:rounded-xl border border-tear-black/20 bg-tear-white text-tear-black text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-tear-teal focus:border-transparent transition-all duration-200"
-              />
+              <label htmlFor="nome" className="mb-1 block font-bold">Nome</label>
+              <input id="nome" name="nome" required maxLength={120} autoComplete="name" className="campo" />
             </div>
-
             <div>
-              <label htmlFor="email" className="block text-xs md:text-sm font-semibold text-tear-black mb-1 md:mb-2">
-                E-mail
-              </label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="seu.email@empresa.com"
-                className="w-full px-3 py-2 md:px-4 md:py-3 rounded-lg md:rounded-xl border border-tear-black/20 bg-tear-white text-tear-black text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-tear-teal focus:border-transparent transition-all duration-200"
-              />
+              <label htmlFor="email" className="mb-1 block font-bold">E-mail</label>
+              <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" className="campo" />
             </div>
-
             <div>
-              <label htmlFor="projeto" className="block text-xs md:text-sm font-semibold text-tear-black mb-1 md:mb-2">
-                Projeto
-              </label>
+              <label htmlFor="telefone" className="mb-1 block font-bold">WhatsApp (opcional)</label>
+              <input id="telefone" name="telefone" type="tel" maxLength={30} autoComplete="tel" className="campo" />
+            </div>
+            <div>
+              <label htmlFor="tipo" className="mb-1 block font-bold">O que você procura</label>
+              <select id="tipo" name="tipo" defaultValue="Ainda não sei" className="campo">
+                {TIPOS.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="projeto" className="mb-1 block font-bold">Sobre o projeto</label>
               <textarea
                 id="projeto"
                 name="projeto"
                 rows={3}
                 required
-                value={formData.projeto}
-                onChange={handleChange}
-                placeholder="Descreva brevemente a necessidade do sistema"
-                className="w-full px-3 py-2 md:px-4 md:py-3 rounded-lg md:rounded-xl border border-tear-black/20 bg-tear-white text-tear-black text-xs md:text-sm focus:outline-none focus:ring-2 focus:ring-tear-teal focus:border-transparent transition-all duration-200 resize-none"
-              ></textarea>
+                maxLength={4000}
+                placeholder="Ex.: tenho uma loja de roupas e quero mostrar os produtos na internet"
+                className="campo resize-y"
+              />
             </div>
 
-            <button
-              type="submit"
-              disabled={carregando}
-              className="w-full sm:w-auto bg-tear-orange text-tear-white font-medium text-xs md:text-base px-6 py-2.5 md:px-8 md:py-3.5 rounded-lg md:rounded-xl shadow-md hover:scale-105 hover:shadow-lg active:scale-95 transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-            >
-              {carregando ? 'Enviando...' : 'Enviar Mensagem'}
-            </button>
+            {/* Campo isca: invisível para pessoas, preenchido por robôs */}
+            <div className="sr-only" aria-hidden="true">
+              <label htmlFor="confirma_site">Não preencha</label>
+              <input id="confirma_site" name="confirma_site" tabIndex={-1} autoComplete="off" />
+            </div>
+
+            <div className="sm:col-span-2">
+              {erro && (
+                <p role="alert" className="mb-4 rounded bg-tear-nevoa px-4 py-3 font-bold text-tear-marinho">
+                  {erro}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={estado === 'enviando'}
+                className="botao botao-claro w-full cursor-pointer disabled:cursor-wait disabled:opacity-70 sm:w-auto"
+              >
+                {estado === 'enviando' ? 'Enviando…' : 'Enviar pedido'}
+              </button>
+            </div>
           </form>
-
-          <div className="md:col-span-2 flex flex-col justify-between p-4 sm:p-6 md:p-8 bg-tear-black/5 border border-tear-black/10 rounded-xl md:rounded-2xl">
-            <div>
-              <div className="w-8 h-8 md:w-10 md:h-10 rounded-lg md:rounded-xl bg-tear-teal/10 flex items-center justify-center mb-3 md:mb-4 text-tear-teal">
-                <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                </svg>
-              </div>
-              <h3 className="text-base md:text-xl font-bold text-tear-black mb-1 md:mb-2">
-                Atendimento Direto
-              </h3>
-              <p className="text-tear-black/70 text-xs md:text-sm mb-4 md:mb-6 leading-relaxed">
-                Para respostas rápidas ou dúvidas diretas sobre orçamentos.
-              </p>
-            </div>
-
-            <a
-              href="https://wa.me/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 bg-tear-teal text-tear-white font-medium text-xs md:text-base px-4 py-2.5 md:px-6 md:py-3.5 rounded-lg md:rounded-xl shadow-md hover:scale-105 hover:shadow-lg active:scale-95 transition-all duration-300"
-            >
-              Conversar no WhatsApp
-            </a>
-          </div>
-        </div>
+        )}
       </div>
     </section>
   );

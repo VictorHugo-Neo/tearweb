@@ -1,14 +1,14 @@
 ---
-import Cabecalho from '../components/Cabecalho';
-import Hero from '../components/Hero';
-import Sobre from '../components/Sobre';
-import Servicos from '../components/Servicos';
-import Portfolio from '../components/Portfolio';
-import Equipe from '../components/Equipe';
-import Parcerias from '../components/Parcerias';
+import Cabecalho from '../components/Cabecalho.astro';
+import Hero from '../components/Hero.astro';
+import Servicos from '../components/Servicos.astro';
+import Equipe from '../components/Equipe.astro';
 import Contato from '../components/Contato';
-import Rodape from '../components/Rodape';
+import Rodape from '../components/Rodape.astro';
 import '../styles/global.css';
+
+const titulo = 'TearWeb | Sites e sistemas sob medida';
+const descricao = 'Sites a partir de R$ 350 e sistemas sob medida para o seu negócio. Avaliação gratuita pelo WhatsApp.';
 ---
 
 <!DOCTYPE html>
@@ -16,20 +16,25 @@ import '../styles/global.css';
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TearWeb</title>
+    <title>{titulo}</title>
+    <meta name="description" content={descricao} />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descricao} />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin />
   </head>
-  <body class="bg-tear-white text-tear-black font-sans antialiased">
-    <Cabecalho client:load />
-    <Hero client:load />
-    <Sobre client:load />
-    <Servicos client:load />
-    <Portfolio client:load />
-    <Equipe client:load />
-    <Parcerias client:load />
-    <Contato client:load />
-    <Rodape client:load />
+  <body class="bg-tear-white font-sans text-tear-marinho antialiased">
+    <Cabecalho />
+    <main>
+      <Hero />
+      <Servicos />
+      <Equipe />
+      <Contato client:visible />
+    </main>
+    <Rodape />
   </body>
 </html>
-
-
-

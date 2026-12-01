@@ -1,0 +1,21 @@
+---
+interface Props {
+  id: string;
+  class?: string;
+}
+
+const { id, class: classe } = Astro.props;
+---
+
+{/* O trançado do centro da logo: tiras na diagonal, cada uma passando por cima de outra */}
+<svg class={classe} width="100%" height="100%" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id={id} width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d="M4.5 0h11v20h-11z" fill="var(--color-tear-turquesa)"></path>
+      <path d="M24.5 20h11v20h-11z" fill="var(--color-tear-marinho)"></path>
+      <path d="M20 4.5h20v11h-20z" fill="var(--color-tear-orange)"></path>
+      <path d="M0 24.5h20v11h-20z" fill="var(--color-tear-petroleo)"></path>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill={`url(#${id})`}></rect>
+</svg>

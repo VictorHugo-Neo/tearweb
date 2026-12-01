@@ -1,0 +1,16 @@
+---
+import { linkWhatsapp, TELEFONE } from '../lib/contato';
+---
+
+<footer>
+  <div class="faixa flex flex-wrap items-center justify-between gap-x-10 gap-y-2 py-4">
+    <div class="flex items-center gap-3">
+      <img src="/marca/simbolo-112.webp" width="112" height="112" alt="" loading="lazy" class="size-12" />
+      <div>
+        <img src="/marca/letreiro.webp" width="434" height="72" alt="TearWeb" loading="lazy" class="h-5 w-auto" />
+        <p class="mt-1 text-sm">© {new Date().getFullYear()}</p>
+      </div>
+    </div>
+    <a class="ligacao py-2" href={linkWhatsapp()} target="_blank" rel="noopener">WhatsApp {TELEFONE}</a>
+  </div>
+</footer>

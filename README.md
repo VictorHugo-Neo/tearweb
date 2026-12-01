@@ -1,127 +1,50 @@
 # TearWeb
 
-<p align="center">
-  <b>Plataforma web institucional e portfólio para a TearWeb.</b><br>
-  Desenvolvido com Astro, React, TailwindCSS v4, Node.js/Express em TypeScript, PostgreSQL e Docker.
-</p>
+Site da TearWeb: apresenta projetos, serviços e preços, e recebe pedidos de orçamento pelo WhatsApp ou pelo formulário.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Astro-5.x-ff5d01?style=for-the-badge&logo=astro&logoColor=white" alt="Astro">
-  <img src="https://img.shields.io/badge/React-19.x-61dafb?style=for-the-badge&logo=react&logoColor=black" alt="React">
-  <img src="https://img.shields.io/badge/Tailwind_CSS-v4.0-06b6d4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
-  <img src="https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js">
-  <img src="https://img.shields.io/badge/TypeScript-5.x-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
-  <img src="https://img.shields.io/badge/PostgreSQL-16-4169e1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL">
-  <img src="https://img.shields.io/badge/Docker-Compose-2496ed?style=for-the-badge&logo=docker&logoColor=white" alt="Docker">
-</p>
+## Estrutura
 
-## Sobre o Projeto
+- `frontend/`: site em Astro com Tailwind CSS. Só o formulário de contato usa React.
+- `backend/`: API Express em TypeScript que envia os pedidos por e-mail (Resend).
+- `docker-compose.yml`: PostgreSQL, API e site (Nginx), na rede externa `caddy_global_net`. A API ainda não usa o banco.
 
-O **TearWeb** é a aplicação web oficial da agência/estúdio TearWeb. Apresenta os serviços prestados, portfólio de projetos, planos de contratação, apresentação da equipe e parcerias, além de contar com um formulário interativo de contato e solicitação de orçamento integrado ao envio de e-mails via API.
+Onde mexer no conteúdo:
 
-## Tecnologias Utilizadas
+| O quê | Arquivo |
+| :--- | :--- |
+| Número do WhatsApp | `frontend/src/lib/contato.ts` |
+| Serviços e preços | `frontend/src/lib/servicos.ts` |
+| Equipe | `frontend/src/components/Equipe.astro` |
+| Projetos | `frontend/src/components/Projetos.astro` e imagens em `frontend/public/projetos/` |
 
-### Frontend
-- **[Astro v5](https://astro.build/)**: Framework moderno focado em alta performance para páginas institucionais.
-- **[React 19](https://react.dev/)**: Utilizado para componentes interativos no frontend.
-- **[Tailwind CSS v4](https://tailwindcss.com/)**: Estilização moderna e utilitária.
+## Rodar localmente
 
-### Backend
-- **[Node.js](https://nodejs.org/) & [Express](https://expressjs.com/)**: API REST em TypeScript (`tsx` em desenvolvimento).
-- **[Resend API](https://resend.com/)**: Integração para envio de e-mails transacionais e solicitações de orçamento.
-- **CORS & Dotenv**: Configuração de segurança de origens e variáveis de ambiente.
+Requer Node.js 20 ou superior.
 
-### Banco de Dados & Infraestrutura
-- **[PostgreSQL 16](https://www.postgresql.org/)**: Banco de dados relacional (executado via Docker).
-- **[Docker & Docker Compose](https://www.docker.com/)**: Containerização completa de banco de dados, backend (Express) e frontend (Nginx).
-
-## Estrutura do Repositório
-
-```text
-tearweb/
-├── backend/                  # API Node.js / Express em TypeScript
-│   ├── src/
-│   │   └── server.ts         # Servidor Express, rotas (/health, /api/contato) e integração Resend
-│   ├── Dockerfile            # Container da API backend
-│   └── package.json
-├── frontend/                 # Aplicação Astro + React
-│   ├── src/
-│   │   ├── components/       # Componentes React (Cabecalho, Hero, Servicos, Portfolio, Planos, Contato, etc.)
-│   │   ├── pages/            # Páginas da aplicação (index.astro)
-│   │   └── styles/           # Estilos globais
-│   ├── nginx.conf            # Configuração do Nginx para produção
-│   ├── Dockerfile            # Container do frontend
-│   └── package.json
-├── docker-compose.yml        # Orquestração dos containers (DB, API, Web)
-├── .env.example              # Modelo de variáveis de ambiente
-└── package.json              # Scripts raiz para execução simplificada
+```bash
+cd backend && npm install && cd ../frontend && npm install && cd ..
+npm run dev:backend    # http://localhost:3001
+npm run dev:frontend   # http://localhost:4321
 ```
 
-## Configuração e Variáveis de Ambiente
+No desenvolvimento, crie `frontend/.env` com `PUBLIC_API_URL=http://localhost:3001` para o formulário encontrar a API.
 
-Crie um arquivo `.env` na raiz do projeto (ou dentro da pasta `backend/` para desenvolvimento local) baseado no `.env.example`:
+## Variáveis de ambiente
 
-```env
-# Configurações de Envio de E-mail (Resend API)
-RESEND_API_KEY=re_123456789_abcdefg
-DESTINO_EMAIL=seuemail@dominio.com
+Copie `.env.example` para `.env` na raiz (Docker) ou `backend/.env.example` para `backend/.env` (desenvolvimento).
 
-# Permissões de CORS
-ALLOWED_ORIGINS=*
+| Variável | Uso |
+| :--- | :--- |
+| `RESEND_API_KEY` | Chave do Resend. Sem ela o formulário responde 503 |
+| `DESTINO_EMAIL` | E-mail que recebe os pedidos. Também obrigatório |
+| `ALLOWED_ORIGINS` | Origens aceitas, separadas por vírgula |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Banco no Docker |
 
-# Banco de Dados PostgreSQL
-POSTGRES_DB=tearweb_db
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=sua_senha_segura_aqui
-```
+## API
 
-## Como Executar
-
-### Pré-requisitos
-- [Node.js](https://nodejs.org/) (v18+ recomendado)
-- [Docker](https://www.docker.com/) e [Docker Compose](https://docs.docker.com/compose/) (opcional, para ambiente containerizado)
-
-
-
-### Instalação
-
-1. **Instalar as dependências do Frontend e Backend:**
-   ```bash
-   cd backend && npm install
-   cd ../frontend && npm install
-   cd ..
-   ```
-
-2. **Iniciar o Backend:**
-   ```bash
-   npm run dev:backend
-   ```
-   A API ficará disponível em: `http://localhost:3001`
-
-3. **Iniciar o Frontend em outro terminal:**
-   ```bash
-   npm run dev:frontend
-   ```
-   O frontend ficará disponível em: `http://localhost:4321`
-
-
-## Endpoints da API (Backend)
-
-| Método | Rota | Descrição | Corpo da Requisição (JSON) |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/health` | Verificação de integridade da API | N/A |
-| `POST` | `/api/contato` | Envio de formulário de contato / orçamento | `{ "nome": "string", "email": "string", "projeto": "string" }` |
-
-
-## Scripts do Projeto (Raiz)
-
-- `npm run dev:frontend`: Inicia o servidor de desenvolvimento do Astro.
-- `npm run dev:backend`: Inicia o backend com live-reload (`tsx watch`).
-- `npm run build:frontend`: Gera a build de produção do frontend.
-- `npm run build:backend`: Compila o TypeScript do backend para JavaScript.
-
-
+- `GET /health`: verificação de funcionamento.
+- `POST /api/contato`: recebe `nome`, `email` e `projeto` (obrigatórios), `telefone` e `tipo` (opcionais). Aceita 5 envios por IP a cada 15 minutos.
 
 ## Licença
 
-Este projeto é de propriedade privada da **TearWeb**. Todos os direitos reservados.
+Projeto privado da TearWeb. Todos os direitos reservados.

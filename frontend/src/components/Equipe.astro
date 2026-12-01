@@ -1,0 +1,142 @@
+---
+const equipe = [
+  { cargo: 'Especialista em Inteligência Artificial', texto: 'Desenvolvimento e integração de rotinas automatizadas para análise de dados e atendimento.' },
+  { cargo: 'Programadores', texto: 'Construção de sistemas funcionais, organizados e integrados às necessidades da empresa.' },
+  { cargo: 'Designer', texto: 'Criação de telas claras, organizadas e com navegação simples para o usuário final.' },
+  { cargo: 'Especialista em Tráfego Pago', texto: 'Gestão de anúncios online para atrair clientes interessados diretamente para o seu negócio.' },
+  { cargo: 'Especialista em Marketing Digital', texto: 'Estratégias para divulgação de produtos e fortalecimento da presença da marca na internet.' },
+  { cargo: 'Especialista em Programação Embarcada', texto: 'Desenvolvimento de programas para dispositivos físicos, placas e equipamentos eletrônicos.' },
+];
+---
+
+<section id="equipe" class="secao bg-tear-nevoa">
+  <div class="faixa grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div>
+      <h2 class="titulo">Nossa equipe</h2>
+      <p class="mt-3 max-w-[40ch] text-lg leading-normal">Profissionais especializados para atender cada etapa do seu projeto.</p>
+    </div>
+
+    <div class="min-w-0">
+      <ul id="lista-equipe" class="equipe gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-8">
+        {equipe.map((m) => (
+          <li>
+            <h3 class="text-lg leading-tight">{m.cargo}</h3>
+            <p class="mt-1.5 leading-snug">{m.texto}</p>
+          </li>
+        ))}
+      </ul>
+
+      <div class="controles">
+        <div class="marcas" aria-hidden="true">
+          {equipe.map((_, i) => <span data-ativo={i === 0 ? '' : undefined}></span>)}
+        </div>
+        <p class="sr-only" aria-live="polite" id="posicao-equipe"></p>
+        <div class="flex gap-2">
+          <button type="button" data-passo="-1" aria-label="Especialidade anterior" aria-controls="lista-equipe" disabled>
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M17 10H4M9 5l-5 5 5 5"></path></svg>
+          </button>
+          <button type="button" data-passo="1" aria-label="Próxima especialidade" aria-controls="lista-equipe">
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5"></path></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .equipe { display: grid; }
+  .controles { display: none; }
+
+  /* Um fio de cada cor da logo */
+  li { padding-top: 0.75rem; border-top: 3px solid var(--color-tear-turquesa); }
+  li:nth-child(3n + 2) { border-color: var(--color-tear-orange); }
+  li:nth-child(3n) { border-color: var(--color-tear-petroleo); }
+
+  /* No celular, desliza para o lado em vez de alongar a página */
+  @media (max-width: 39.99rem) {
+    .equipe {
+      position: relative;
+      display: flex;
+      gap: 1rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      /* Vai até a borda da tela: o próximo cartão aparece cortado */
+      margin-right: calc(-1 * clamp(1.25rem, 4vw, 3rem));
+      padding-right: clamp(1.25rem, 4vw, 3rem);
+      mask-image: linear-gradient(to right, #000 78%, transparent);
+    }
+
+    .equipe::-webkit-scrollbar { display: none; }
+    .equipe[data-fim] { mask-image: none; }
+
+    li { flex: 0 0 72%; scroll-snap-align: start; }
+
+    .equipe[data-espiar] li { animation: espiar 900ms cubic-bezier(0.22, 1, 0.36, 1) 250ms; }
+
+    .controles { display: flex; align-items: center; justify-content: space-between; margin-top: 1rem; }
+
+    .marcas { display: flex; gap: 0.3rem; }
+    .marcas span { width: 1rem; height: 4px; background: rgb(21 26 51 / 0.2); transition: width 200ms ease-out, background-color 200ms ease-out; }
+    .marcas span[data-ativo] { width: 2rem; background: var(--color-tear-orange); }
+
+    button {
+      display: grid;
+      place-items: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      border: 2px solid var(--color-tear-marinho);
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    button:active { background: var(--color-tear-marinho); color: var(--color-tear-white); }
+    button:disabled { opacity: 0.3; cursor: default; }
+    button:disabled:active { background: none; color: inherit; }
+  }
+
+  /* Puxadinha única ao entrar na tela, para mostrar que a lista desliza */
+  @keyframes espiar {
+    35% { transform: translateX(-3.5rem); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .equipe[data-espiar] li { animation: none; }
+  }
+</style>
+
+<script>
+  const lista = document.getElementById('lista-equipe')!;
+  const cargos = [...lista.children] as HTMLElement[];
+  const marcas = [...document.querySelectorAll('.marcas span')];
+  const botoes = [...document.querySelectorAll<HTMLButtonElement>('[data-passo]')];
+  const aviso = document.getElementById('posicao-equipe')!;
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)');
+  let atual = 0;
+
+  lista.addEventListener('scroll', () => {
+    const noFim = lista.scrollLeft > 0 && lista.scrollLeft + lista.clientWidth >= lista.scrollWidth - 2;
+    const distancias = cargos.map((c) => Math.abs(c.offsetLeft - cargos[0].offsetLeft - lista.scrollLeft));
+    atual = noFim ? cargos.length - 1 : distancias.indexOf(Math.min(...distancias));
+    lista.toggleAttribute('data-fim', noFim);
+    marcas.forEach((m, i) => m.toggleAttribute('data-ativo', i === atual));
+    botoes[0].disabled = atual === 0;
+    botoes[1].disabled = atual === cargos.length - 1;
+  }, { passive: true });
+
+  botoes.forEach((b) =>
+    b.addEventListener('click', () => {
+      const alvo = Math.min(cargos.length - 1, Math.max(0, atual + Number(b.dataset.passo)));
+      lista.scrollTo({ left: cargos[alvo].offsetLeft - cargos[0].offsetLeft, behavior: calmo.matches ? 'auto' : 'smooth' });
+      aviso.textContent = `${alvo + 1} de ${cargos.length}: ${cargos[alvo].querySelector('h3')!.textContent}`;
+    }),
+  );
+
+  const olheiro = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    olheiro.disconnect();
+    if (lista.scrollLeft === 0) lista.setAttribute('data-espiar', '');
+  }, { threshold: 0.6 });
+  olheiro.observe(lista);
+</script>

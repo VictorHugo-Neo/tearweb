@@ -1,0 +1,96 @@
+---
+import { linkWhatsapp } from '../lib/contato';
+
+const links = [
+  ['Projetos', '#projetos'],
+  ['Serviços', '#servicos'],
+  ['Equipe', '#equipe'],
+  ['Contato', '#contato'],
+];
+---
+
+<header class="sticky top-0 z-50 border-b border-tear-marinho/15 bg-tear-white">
+  <div class="faixa flex h-16 items-center justify-between gap-6">
+    <a href="#topo" class="flex shrink-0 items-center gap-2.5">
+      <img src="/marca/simbolo-112.webp" width="112" height="112" alt="" class="size-9 md:size-11" />
+      <img src="/marca/letreiro.webp" width="434" height="72" alt="TearWeb" class="h-4 w-auto md:h-5" />
+    </a>
+
+    <div class="flex items-center gap-8">
+      <nav class="hidden items-center gap-7 md:flex" aria-label="Principal">
+        {links.map(([nome, href]) => (
+          <a href={href} class="item" data-secao={href.slice(1)}>{nome === 'Serviços' ? 'Serviços e preços' : nome}</a>
+        ))}
+      </nav>
+      <a href={linkWhatsapp()} target="_blank" rel="noopener" class="botao botao-menor" aria-label="Chamar no WhatsApp"><span class="hidden sm:inline">Chamar no&nbsp;</span>WhatsApp</a>
+    </div>
+  </div>
+
+  <nav class="faixa flex justify-between border-t border-tear-marinho/15 text-[0.95rem] md:hidden" aria-label="Seções">
+    {links.map(([nome, href]) => (
+      <a href={href} class="item" data-secao={href.slice(1)}>{nome}</a>
+    ))}
+  </nav>
+</header>
+
+<style>
+  .item {
+    display: flex;
+    align-items: center;
+    height: 2.75rem;
+    border-block: 3px solid transparent;
+    transition: border-color 150ms ease-out;
+  }
+
+  @media (min-width: 48rem) {
+    .item { height: 4rem; }
+  }
+
+  .item:focus-visible { outline-offset: -3px; }
+  .item:hover { border-bottom-color: var(--color-tear-turquesa-claro); }
+
+  .item[aria-current] {
+    border-bottom-color: var(--color-tear-orange);
+    /* Engrossa sem mudar a largura do texto */
+    -webkit-text-stroke: 0.6px currentColor;
+  }
+</style>
+
+<script>
+  const itens = [...document.querySelectorAll<HTMLAnchorElement>('[data-secao]')];
+  const secoes = [...new Set(itens.map((i) => i.dataset.secao!))].map((id) => document.getElementById(id)!);
+  let atual = -1;
+  let clicado = false;
+
+  // Vale a última seção que já passou de 40% da tela; no fim da página, sempre a última
+  function marcar() {
+    if (clicado) return;
+    const noFim = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    const passou = secoes.filter((s) => s.getBoundingClientRect().top <= innerHeight * 0.4).length;
+    const indice = noFim ? secoes.length - 1 : Math.max(0, passou - 1);
+    if (indice !== atual) aplicar(indice);
+  }
+
+  function aplicar(indice: number) {
+    atual = indice;
+    itens.forEach((item) =>
+      item.dataset.secao === secoes[indice].id ? item.setAttribute('aria-current', 'location') : item.removeAttribute('aria-current'),
+    );
+  }
+
+  // O clique manda até a pessoa rolar por conta própria: em telas altas
+  // a página acaba antes de a seção clicada chegar ao topo
+  itens.forEach((item) =>
+    item.addEventListener('click', () => {
+      clicado = true;
+      aplicar(secoes.findIndex((s) => s.id === item.dataset.secao));
+    }),
+  );
+  ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((evento) =>
+    addEventListener(evento, () => (clicado = false), { passive: true }),
+  );
+
+  addEventListener('scroll', marcar, { passive: true });
+  addEventListener('resize', marcar);
+  marcar();
+</script>

@@ -1,0 +1,37 @@
+---
+import Projetos from './Projetos.astro';
+import Trama from './Trama.astro';
+import { linkWhatsapp } from '../lib/contato';
+---
+
+<section id="topo" class="abertura">
+  <div class="faixa my-auto grid items-center gap-x-14 gap-y-8 py-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-8">
+    <div>
+      <h1 class="text-[clamp(2.1rem,4.1vw,3.6rem)] leading-[1.04]">
+        O site e o sistema do seu negócio, feitos sob medida.
+      </h1>
+      <p class="mt-4 max-w-[34rem] text-lg leading-normal lg:mt-6">
+        Para vender pela internet ou largar o caderno e a planilha. Sites a partir de
+        <strong class="font-titulo whitespace-nowrap">R$ 350</strong>, em pagamento único.
+      </p>
+      <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-1 lg:mt-7">
+        <a href={linkWhatsapp()} target="_blank" rel="noopener" class="botao">Pedir orçamento no WhatsApp</a>
+        <a href="#servicos" class="ligacao py-2 max-sm:hidden">Ver preços</a>
+      </div>
+      <p class="mt-3">Avaliação gratuita e sem compromisso.</p>
+    </div>
+    <Projetos />
+  </div>
+  <div class="tecido h-8 shrink-0 lg:h-11" aria-hidden="true">
+    <Trama id="trama-hero" />
+  </div>
+</section>
+
+<style>
+  .abertura { display: flex; flex-direction: column; }
+
+  /* No computador, a abertura e a faixa trançada cabem na primeira tela */
+  @media (min-width: 64rem) {
+    .abertura { min-height: min(calc(100svh - 4rem), 44rem); }
+  }
+</style>
