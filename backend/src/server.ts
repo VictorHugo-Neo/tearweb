@@ -13,8 +13,41 @@ const originsArray = ALLOWED_ORIGINS.includes(',')
   ? ALLOWED_ORIGINS.split(',').map((o) => o.trim())
   : ALLOWED_ORIGINS;
 
+app.set('trust proxy', 'loopback, linklocal, uniquelocal');
 app.use(cors({ origin: originsArray }));
-app.use(express.json());
+app.use(express.json({ limit: '20kb' }));
+
+const JANELA_MS = 15 * 60 * 1000;
+const MAX_ENVIOS = 5;
+const envios = new Map<string, number[]>();
+
+setInterval(() => {
+  const limite = Date.now() - JANELA_MS;
+  for (const [ip, horas] of envios) {
+    if (horas.every((h) => h < limite)) envios.delete(ip);
+  }
+}, JANELA_MS).unref();
+
+function passouDoLimite(ip: string): boolean {
+  const agora = Date.now();
+  const recentes = (envios.get(ip) ?? []).filter((h) => h > agora - JANELA_MS);
+  if (recentes.length >= MAX_ENVIOS) return true;
+  envios.set(ip, [...recentes, agora]);
+  return false;
+}
+
+function texto(valor: unknown, max: number): string {
+  return typeof valor === 'string' ? valor.trim().slice(0, max) : '';
+}
+
+function escapar(valor: string): string {
+  return valor
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 app.get('/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok', message: 'API online' });
@@ -22,69 +55,84 @@ app.get('/health', (_req: Request, res: Response) => {
 
 app.post('/api/contato', async (req: Request, res: Response): Promise<void> => {
   try {
-    const { nome, email, projeto } = req.body;
+    const corpo = req.body ?? {};
+
+    // Campo isca do formulário: só robô preenche.
+    if (texto(corpo.confirma_site, 200)) {
+      res.status(200).json({ success: true, message: 'Mensagem recebida com sucesso!' });
+      return;
+    }
+
+    const nome = texto(corpo.nome, 120).replace(/[\r\n]+/g, ' ');
+    const email = texto(corpo.email, 200);
+    const projeto = texto(corpo.projeto, 4000);
+    const telefone = texto(corpo.telefone, 30);
+    const tipo = texto(corpo.tipo, 60);
 
     if (!nome || !email || !projeto) {
-      res.status(400).json({
-        success: false,
-        error: 'Preencha todos os campos (nome, email, projeto).',
-      });
+      res.status(400).json({ success: false, error: 'Preencha nome, e-mail e a descrição do projeto.' });
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      res.status(400).json({
-        success: false,
-        error: 'E-mail inválido.',
-      });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ success: false, error: 'Confira o e-mail: o endereço parece incompleto.' });
       return;
     }
 
-    console.log('[API /api/contato] Formulário recebido:', { nome, email, projeto });
+    if (passouDoLimite(req.ip ?? 'desconhecido')) {
+      res.status(429).json({
+        success: false,
+        error: 'Muitos envios seguidos. Espere alguns minutos ou chame no WhatsApp.',
+      });
+      return;
+    }
 
     const resendApiKey = process.env.RESEND_API_KEY;
     const destinoEmail = process.env.DESTINO_EMAIL;
 
-    if (resendApiKey) {
-      const resend = new Resend(resendApiKey);
-      const emailResult = await resend.emails.send({
-        from: 'TearWeb Contato <onboarding@resend.dev>',
-        to: [destinoEmail || 'seu-email@dominio.com'],
-        replyTo: email,
-        subject: `[Novo Orçamento] ${nome}`,
-        html: `
-          <div style="font-family: sans-serif; padding: 20px; color: #333;">
-            <h2 style="color: #000; border-bottom: 2px solid #eee; padding-bottom: 10px;">Novo Pedido de Orçamento</h2>
-            <p><strong>Nome / Empresa:</strong> ${nome}</p>
-            <p><strong>E-mail:</strong> <a href="mailto:${email}">${email}</a></p>
-            <p><strong>Projeto:</strong></p>
-            <blockquote style="background: #f9f9f9; padding: 15px; border-left: 4px solid #0969da; margin: 0; white-space: pre-wrap;">${projeto}</blockquote>
-          </div>
-        `,
+    if (!resendApiKey || !destinoEmail) {
+      console.error('[contato] RESEND_API_KEY ou DESTINO_EMAIL não configurado; pedido não enviado');
+      res.status(503).json({
+        success: false,
+        error: 'O formulário está fora do ar. Chame no WhatsApp que a gente responde por lá.',
       });
-
-      if (emailResult.error) {
-        console.error('[API Resend Error]:', emailResult.error);
-        res.status(500).json({
-          success: false,
-          error: 'Erro ao enviar o e-mail de contato.',
-        });
-        return;
-      }
-    } else {
-      console.warn('[API] RESEND_API_KEY não configurada');
+      return;
     }
 
-    res.status(200).json({
-      success: true,
-      message: 'Mensagem recebida com sucesso!',
+    const resend = new Resend(resendApiKey);
+    const { error } = await resend.emails.send({
+      from: 'TearWeb Contato <onboarding@resend.dev>',
+      to: [destinoEmail],
+      replyTo: email,
+      subject: `[Novo Orçamento] ${nome}`,
+      html: `
+        <div style="font-family: sans-serif; color: #111;">
+          <h2>Novo pedido de orçamento</h2>
+          <p><strong>Nome:</strong> ${escapar(nome)}</p>
+          <p><strong>E-mail:</strong> ${escapar(email)}</p>
+          <p><strong>WhatsApp:</strong> ${escapar(telefone) || 'não informado'}</p>
+          <p><strong>Procura:</strong> ${escapar(tipo) || 'não informado'}</p>
+          <p><strong>Projeto:</strong></p>
+          <p style="white-space: pre-wrap;">${escapar(projeto)}</p>
+        </div>
+      `,
     });
+
+    if (error) {
+      console.error('[contato] Falha no Resend:', error);
+      res.status(502).json({
+        success: false,
+        error: 'Não foi possível enviar agora. Tente de novo ou chame no WhatsApp.',
+      });
+      return;
+    }
+
+    res.status(200).json({ success: true, message: 'Mensagem recebida com sucesso!' });
   } catch (error) {
-    console.error('[API Error]:', error);
+    console.error('[contato] Erro inesperado:', error);
     res.status(500).json({
       success: false,
-      error: 'Erro interno no servidor.',
+      error: 'Não foi possível enviar agora. Tente de novo ou chame no WhatsApp.',
     });
   }
 });
